@@ -51,7 +51,33 @@ export const getNearbyPlaces = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => NearbyInput.parse(d))
   .handler(async ({ data }) => {
     try {
-      let categories = "tourism";
+      const categoryMap: Record<string, string> = {
+        temple: "religion",
+        river: "natural",
+        waterfall: "natural",
+        hill: "natural",
+        forest: "natural",
+        lake: "natural",
+        beach: "natural",
+        museum: "entertainment.museum",
+        fort: "heritage",
+        food: "catering.restaurant",
+        shopping: "commercial",
+        park: "leisure.park",
+      };
+
+      const categories =
+        data.categories
+          .map((c) => categoryMap[c])
+          .filter(Boolean)
+          .join(",") || "tourism";
+
+      console.log("=== REQUEST SENT TO GEOAPIFY ===");
+console.log("Latitude:", data.lat);
+console.log("Longitude:", data.lng);
+console.log("Selected Categories:", data.categories);
+      console.log("Selected Categories:", data.categories);
+      console.log("Geoapify Categories:", categories);
 
       const res = await fetch(
         `https://api.geoapify.com/v2/places?categories=${categories}&filter=circle:${data.lng},${data.lat},30000&limit=20&apiKey=${GEOAPIFY_API_KEY}`
@@ -65,6 +91,7 @@ export const getNearbyPlaces = createServerFn({ method: "POST" })
       }
 
       const json = await res.json();
+      console.log(json);
 
       const places: Place[] = (json.features || []).map((p: any) => {
         const lat = p.geometry.coordinates[1];
